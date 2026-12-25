@@ -6,7 +6,7 @@ from datetime import date
 from decimal import Decimal
 
 from . import loader, reporting
-from .engine import process_event, _required
+from .engine import process_numbered_event, _required
 from .errors import CapTableError
 from .models import CompanyState, Event
 from .register import fd_shares
@@ -42,9 +42,10 @@ def main(argv=None):
         else:
             state = _required(loader, "load_company")(args.company)
             events = _required(loader, "load_events")(args.events)
-        for event in sorted(events, key=lambda item: item.date):
+        numbered = enumerate(events, start=1)
+        for number, event in sorted(numbered, key=lambda pair: pair[1].date):
             before = deepcopy(state)
-            process_event(state, event)
+            process_numbered_event(state, event, number)
             if not args.demo:
                 _required(reporting, "print_before_after")(before, state)
             print(f"{event.type}: {fd_shares(state):,} fully diluted shares")
