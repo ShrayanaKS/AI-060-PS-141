@@ -81,12 +81,18 @@ def handle_esop_grant(state, event):
 
 def handle_convertible_issue(state, event):
     item = Convertible(issue_date=event.date, **event.params)
-    if item.convertible_type not in ("safe", "ccd") or item.amount <= 0:
+    if item.convertible_type not in ("safe", "ccd") or not item.amount.is_finite() or item.amount <= 0:
         raise InvalidInputError("Expected a SAFE or CCD with positive amount")
+    if item.cap is not None and (not item.cap.is_finite() or item.cap <= 0):
+        raise InvalidInputError("Valuation cap must be finite and positive")
+    if item.discount is not None and (not item.discount.is_finite() or not 0 <= item.discount < 1):
+        raise InvalidInputError("Conversion discount must be in [0, 1)")
     if item.cap is None and item.discount is None:
         raise InvalidInputError("Missing cap or discount")
     if item.convertible_type == "ccd" and not item.maturity_date:
         raise InvalidInputError("Missing CCD maturity date")
+    if item.convertible_type == "ccd" and item.maturity_date < item.issue_date:
+        raise InvalidInputError("CCD maturity cannot precede its issue date")
     _holder(state, item.holder_id)
     state.convertibles.append(item)
 
@@ -196,7 +202,11 @@ HANDLERS = {
 
 
 def process_event(state, event):
-    number = state.event_count + 1
+    return process_numbered_event(state, event, state.event_count + 1)
+
+
+def process_numbered_event(state, event, number):
+    """Keep the source row for errors even when processing in date order."""
     work = deepcopy(state)
     try:
         if event.type not in HANDLERS:
@@ -212,5 +222,5 @@ def process_event(state, event):
     except (KeyError, TypeError, ValueError, AttributeError, ArithmeticError) as exc:
         raise InvalidInputError(f"Event {number}: invalid parameters ({exc})") from exc
     work.last_date = event.date
-    work.event_count = number
+    work.event_count += 1
     state.__dict__.update(work.__dict__)
