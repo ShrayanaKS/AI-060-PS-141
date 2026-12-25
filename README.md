@@ -1,5 +1,6 @@
-# AI-060-PS-141
-Build the back-end engine a startup's finance team or a cap-table platform uses to maintain the shareholding register across founders, ESOP pool and investors, model priced rounds, convert SAFEs and CCDs with valuation caps and discounts, top up the ESOP pool and honour pro-rata rights. Command-file driven; no UI.
+# Financial Engine · AI-060-PS-141
+
+A Python cap table engine for modeling how a funding round changes ownership. The working demo calculates the share price, expands the employee option pool and issues investor shares. It uses synthetic data and requires no external services.
 
 ## Run the synthetic round
 
@@ -21,3 +22,7 @@ python -m pytest -q
 ```
 
 This development build covers the register, price calculation, pool and conversion iteration, and event orchestration. The demo uses in-memory events. File input, reports and specialist rules depend on pending team modules. A missing integration stops the affected operation. See [architecture](docs/architecture.md) and [open questions](docs/open_questions.md).
+
+## License
+
+Released under the [MIT License](LICENSE). Include the copyright and permission notice when distributing copies or substantial portions of the software.
